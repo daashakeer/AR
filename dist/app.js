@@ -193,6 +193,25 @@ const state = {
     lastTime: 0
   },
 
+  // Reference Space & Raw Diagnostic Telemetry
+  xrRefSpaceType: null,
+  trackingStatus: 'INITIALIZING',
+  diagExpanded: false,
+  diagnosticLog: [],
+  rawTelemetry: {
+    timestamp: 0,
+    camPos: null,
+    planePos: null,
+    planeNormal: null,
+    oldYDistCm: null,
+    perpDistCm: null,
+    filteredDistCm: null,
+    hitCount: 0,
+    intrinsics: null,
+    resolution: null,
+    lensInfo: 'WebXR XRCamera'
+  },
+
   // Active Flow State
   flowState: STATES.SCANNING,
   frozenSnapshot: null,     // { camMatrix, projMatrix, invProjMatrix, surfacePlane, imageWidth, imageHeight, jpegBlob, dataUrl }
@@ -1297,19 +1316,23 @@ async function startARSession() {
       }
     }
 
-    // Reference space setup: prioritize 'local-floor' so ARCore anchors coordinate system to ground truth floor
+    // Reference space setup: prioritize 'local-floor', fallback to 'local'.
+    // Never use 'viewer' as a world reference space because it moves with the camera.
     let refSpace = null;
-    for (const type of ['local-floor', 'local', 'viewer']) {
+    let refSpaceType = null;
+    for (const type of ['local-floor', 'local']) {
       try {
         refSpace = await session.requestReferenceSpace(type);
         if (refSpace) {
+          refSpaceType = type;
           logMsg(`Reference space "${type}" initialized.`, 'info');
           break;
         }
       } catch (e) {}
     }
-    if (!refSpace) throw new Error('Could not acquire reference space');
+    if (!refSpace) throw new Error('Could not acquire world reference space (local-floor or local)');
     state.xrRefSpace = refSpace;
+    state.xrRefSpaceType = refSpaceType;
 
     const viewerSpace = await session.requestReferenceSpace('viewer');
     state.xrViewerSpace = viewerSpace;
@@ -1415,9 +1438,13 @@ function onXRFrame(time, frame) {
   const pose = frame.getViewerPose(refSpace);
 
   if (!pose || !baseLayer) {
+    state.trackingStatus = 'NO_POSE';
     updateTrackingUI(false, false);
     return;
   }
+
+  const isEmulatedPose = Boolean(pose.emulatedPosition);
+  state.trackingStatus = isEmulatedPose ? 'EMULATED_3DOF' : '6DOF_ACTIVE';
 
   // Clear WebGL framebuffer
   gl.bindFramebuffer(gl.FRAMEBUFFER, baseLayer.framebuffer);
@@ -1523,62 +1550,91 @@ function onXRFrame(time, frame) {
   state.lastCamForward = [...normFwd];
 
   // ------------------------------------------------------------------
-  // 2. ARCore Hit-Testing — METHOD B ONLY: Vertical Distance Engine
+  // 2. ARCore Hit-Testing — Perpendicular Camera-to-Plane Distance Engine
   // ------------------------------------------------------------------
   let surfaceHitFound = false;
+  let frameHitCount = 0;
+  let framePlanePos = null;
+  let framePlaneNormal = null;
+  let frameOldYDistCm = null;
+  let framePerpDistCm = null;
 
-  if (state.hitTestSource) {
+  if (state.hitTestSource && !isEmulatedPose) {
     const hitResults = frame.getHitTestResults(state.hitTestSource);
-    if (hitResults.length > 0) {
-      const hitPose = hitResults[0].getPose(refSpace);
-      if (hitPose) {
-        const hitPos = hitPose.transform.position;
-        const hitMatrix = hitPose.transform.matrix;
+    frameHitCount = hitResults.length;
 
-        const nLen = Math.hypot(hitMatrix[4], hitMatrix[5], hitMatrix[6]) || 1;
-        const normalY = hitMatrix[5] / nLen;
-        const absNormalY = Math.abs(normalY);
-        const isHorizontal = absNormalY >= 0.88;
+    // Iterate all hit-test results and select the first valid horizontal plane
+    for (let hi = 0; hi < hitResults.length; hi++) {
+      const hitPose = hitResults[hi].getPose(refSpace);
+      if (!hitPose) continue;
 
-        if (isHorizontal) {
-          surfaceHitFound = true;
-          state.methodB.hitAvailable = true;
-          state.methodB.consecutiveMissing = 0;
+      const hitPos = hitPose.transform.position;
+      const hitMatrix = hitPose.transform.matrix;
 
-          state.currentReticlePose = {
-            x: hitPos.x,
-            y: hitPos.y,
-            z: hitPos.z,
-            matrix: hitMatrix
-          };
+      // Column-major WebXR transform matrix: Y-axis (plane normal) is column 1 -> [4, 5, 6]
+      const nLen = Math.hypot(hitMatrix[4], hitMatrix[5], hitMatrix[6]);
+      if (!Number.isFinite(nLen) || nLen < 1e-6) continue;
+      let nx = hitMatrix[4] / nLen;
+      let ny = hitMatrix[5] / nLen;
+      let nz = hitMatrix[6] / nLen;
+      const absNormalY = Math.abs(ny);
 
-          const isDuplicate = state.methodB.lastHitPosition &&
-            Math.abs(hitPos.x - state.methodB.lastHitPosition.x) < 1e-5 &&
-            Math.abs(hitPos.y - state.methodB.lastHitPosition.y) < 1e-5 &&
-            Math.abs(hitPos.z - state.methodB.lastHitPosition.z) < 1e-5 &&
-            (time - state.methodB.lastHitTime < 25);
+      if (absNormalY < 0.88) continue;
 
-          if (!isDuplicate) {
-            state.methodB.lastHitPosition = { x: hitPos.x, y: hitPos.y, z: hitPos.z };
-            state.methodB.lastHitTime = time;
+      // Orient unit normal toward the camera
+      const toCamX = camPos.x - hitPos.x;
+      const toCamY = camPos.y - hitPos.y;
+      const toCamZ = camPos.z - hitPos.z;
+      const signedDot = nx * toCamX + ny * toCamY + nz * toCamZ;
+      if (signedDot < 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
 
-            const verticalDistance = Math.abs(hitPos.y - camPos.y);
-            const verticalDistanceCm = verticalDistance * 100;
+      surfaceHitFound = true;
+      state.methodB.hitAvailable = true;
+      state.methodB.consecutiveMissing = 0;
 
-            if (Number.isFinite(verticalDistanceCm) && verticalDistanceCm >= 15.0 && verticalDistanceCm <= 250.0) {
-              state.methodB.rawVerticalDistCm = verticalDistanceCm;
+      state.currentReticlePose = {
+        x: hitPos.x,
+        y: hitPos.y,
+        z: hitPos.z,
+        matrix: hitMatrix
+      };
 
-              // Step 4: Collect hit-test samples into rolling 75-sample buffer
-              state.methodB.buffer.push(verticalDistanceCm);
-              state.methodB.totalAccepted++;
-              const MAX_BUFFER = 75; // 75-sample rolling buffer (updated from 60)
-              if (state.methodB.buffer.length > MAX_BUFFER) {
-                state.methodB.buffer.shift();
-              }
-            }
+      framePlanePos = { x: hitPos.x, y: hitPos.y, z: hitPos.z };
+      framePlaneNormal = { x: nx, y: ny, z: nz };
+
+      // Diagnostic comparison: Old camera-Y-only vs True perpendicular camera-to-plane distance
+      const oldYDistM = Math.abs(hitPos.y - camPos.y);
+      const perpDistM = Math.abs(nx * toCamX + ny * toCamY + nz * toCamZ);
+      frameOldYDistCm = oldYDistM * 100;
+      framePerpDistCm = perpDistM * 100;
+
+      const isDuplicate = state.methodB.lastHitPosition &&
+        Math.abs(hitPos.x - state.methodB.lastHitPosition.x) < 1e-5 &&
+        Math.abs(hitPos.y - state.methodB.lastHitPosition.y) < 1e-5 &&
+        Math.abs(hitPos.z - state.methodB.lastHitPosition.z) < 1e-5 &&
+        (time - state.methodB.lastHitTime < 25);
+
+      if (!isDuplicate) {
+        state.methodB.lastHitPosition = { x: hitPos.x, y: hitPos.y, z: hitPos.z };
+        state.methodB.lastHitTime = time;
+
+        if (Number.isFinite(framePerpDistCm) && framePerpDistCm >= 15.0 && framePerpDistCm <= 250.0) {
+          state.methodB.rawVerticalDistCm = framePerpDistCm;
+
+          // Collect perpendicular distance samples into rolling 75-sample buffer
+          state.methodB.buffer.push(framePerpDistCm);
+          state.methodB.totalAccepted++;
+          const MAX_BUFFER = 75;
+          if (state.methodB.buffer.length > MAX_BUFFER) {
+            state.methodB.buffer.shift();
           }
         }
       }
+      break;
     }
   }
 
@@ -1663,23 +1719,27 @@ function onXRFrame(time, frame) {
     const variance = sorted.reduce((acc, v) => acc + (v - meanVal) ** 2, 0) / n;
     state.methodB.stdDevCm = Math.sqrt(variance);
 
-    const floorY = camPos.y - (medianVal / 100);
-    const retX = state.currentReticlePose ? state.currentReticlePose.x : camPos.x;
-    const retZ = state.currentReticlePose ? state.currentReticlePose.z : camPos.z;
+    const activeNormal = framePlaneNormal || (state.surfacePlane && state.surfacePlane.normal) || { x: 0, y: 1, z: 0 };
+    const medianDistM = medianVal / 100;
+    const planePt = {
+      x: camPos.x - activeNormal.x * medianDistM,
+      y: camPos.y - activeNormal.y * medianDistM,
+      z: camPos.z - activeNormal.z * medianDistM
+    };
     state.surfacePlane = {
-      point: { x: retX, y: floorY, z: retZ },
-      normal: { x: 0, y: 1, z: 0 },
-      elevationY: floorY,
+      point: planePt,
+      normal: { ...activeNormal },
+      elevationY: planePt.y,
       timestamp: time,
       sampleCount: bBuf.length
     };
     state.currentYDistanceCm = medianVal;
   }
 
-  // Step 6: Stability Gate: Allowed scan as long as steady frames counter reached target (60 frames)
+  // Step 6: Stability Gate: Allowed scan only with non-emulated 6DoF tracking & steady hold
   const isSteadyPhaseMet = (state.steadyFrames >= STEADY_TARGET_FRAMES);
 
-  if (state.mappingComplete && isSteadyPhaseMet) {
+  if (state.mappingComplete && isSteadyPhaseMet && !isEmulatedPose) {
     state.methodB.isStable = true;
     state.isTrackingStable = true;
     state.recalibration.recalibrating = false;
@@ -1700,6 +1760,7 @@ function onXRFrame(time, frame) {
   let depthValidationAvailable = false;
   let depthVerticalCm = null;
   let depthDisparityCm = null;
+  const activePlaneN = framePlaneNormal || (state.surfacePlane && state.surfacePlane.normal) || { x: 0, y: 1, z: 0 };
 
   if (frame.getDepthInformation && view) {
     try {
@@ -1727,13 +1788,18 @@ function onXRFrame(time, frame) {
         if (patchSamples.length >= 4) {
           patchSamples.sort((a, b) => a - b);
           const medianSlantDepthM = patchSamples[Math.floor(patchSamples.length / 2)];
-          const lookDownFactor = Math.abs(view.transform.matrix[9]); // cos(tilt)
+          const lookDownFactor = Math.abs(
+            normFwd[0] * activePlaneN.x +
+            normFwd[1] * activePlaneN.y +
+            normFwd[2] * activePlaneN.z
+          );
           if (lookDownFactor > 0.2) {
             depthVerticalCm = medianSlantDepthM * lookDownFactor * 100;
             depthValidationAvailable = true;
 
-            if (Number.isFinite(yDistCm)) {
-              depthDisparityCm = Math.abs(yDistCm - depthVerticalCm);
+            const arRefCm = state.methodB.medianVerticalDistCm ?? state.methodB.rawVerticalDistCm;
+            if (Number.isFinite(arRefCm)) {
+              depthDisparityCm = Math.abs(arRefCm - depthVerticalCm);
             }
           }
         }
@@ -1751,6 +1817,70 @@ function onXRFrame(time, frame) {
     isValidated: depthValidationAvailable && depthDisparityCm !== null && depthDisparityCm <= 4.5,
     lastTime: time
   };
+
+  // Capture raw & filtered diagnostic telemetry for Phase Four debugging overlay & export
+  const vp = baseLayer.getViewport(view);
+  const camW = view.camera ? view.camera.width : (vp ? vp.width : null);
+  const camH = view.camera ? view.camera.height : (vp ? vp.height : null);
+  const p0 = view.projectionMatrix[0];
+  const p5 = view.projectionMatrix[5];
+  const p8 = view.projectionMatrix[8] || 0;
+  const p9 = view.projectionMatrix[9] || 0;
+  const intrinsics = (camW && camH && Number.isFinite(p0) && Number.isFinite(p5))
+    ? {
+        fx: +(p0 * camW * 0.5).toFixed(2),
+        fy: +(p5 * camH * 0.5).toFixed(2),
+        cx: +((1 - p8) * camW * 0.5).toFixed(2),
+        cy: +((1 + p9) * camH * 0.5).toFixed(2),
+        hfovDeg: +(2 * Math.atan(1 / p0) * (180 / Math.PI)).toFixed(1),
+        vfovDeg: +(2 * Math.atan(1 / p5) * (180 / Math.PI)).toFixed(1)
+      }
+    : null;
+
+  state.rawTelemetry = {
+    timestamp: time,
+    camPos: { ...camPos },
+    planePos: framePlanePos ? { ...framePlanePos } : (state.surfacePlane ? { ...state.surfacePlane.point } : null),
+    planeNormal: framePlaneNormal ? { ...framePlaneNormal } : (state.surfacePlane ? { ...state.surfacePlane.normal } : null),
+    oldYDistCm: frameOldYDistCm,
+    perpDistCm: framePerpDistCm,
+    filteredDistCm: state.methodB.medianVerticalDistCm,
+    hitCount: frameHitCount,
+    intrinsics,
+    resolution: camW && camH ? `${camW}x${camH}` : 'unavailable',
+    lensInfo: state.isWideFovMode && state.wideController
+      ? `WideController (${state.wideController.activeLabel || 'active'})`
+      : (view.camera ? 'WebXR XRCamera (Camera2 intrinsics not directly exposed)' : 'WebXR View (no XRCamera)')
+  };
+
+  if (!state._lastDiagSampleTime || time - state._lastDiagSampleTime >= 500) {
+    state._lastDiagSampleTime = time;
+    state.diagnosticLog.push({
+      timestampMs: +time.toFixed(1),
+      refSpaceType: state.xrRefSpaceType,
+      trackingStatus: state.trackingStatus,
+      hitCount: frameHitCount,
+      camX: +camPos.x.toFixed(4),
+      camY: +camPos.y.toFixed(4),
+      camZ: +camPos.z.toFixed(4),
+      planeX: state.rawTelemetry.planePos ? +state.rawTelemetry.planePos.x.toFixed(4) : null,
+      planeY: state.rawTelemetry.planePos ? +state.rawTelemetry.planePos.y.toFixed(4) : null,
+      planeZ: state.rawTelemetry.planePos ? +state.rawTelemetry.planePos.z.toFixed(4) : null,
+      normX: state.rawTelemetry.planeNormal ? +state.rawTelemetry.planeNormal.x.toFixed(4) : null,
+      normY: state.rawTelemetry.planeNormal ? +state.rawTelemetry.planeNormal.y.toFixed(4) : null,
+      normZ: state.rawTelemetry.planeNormal ? +state.rawTelemetry.planeNormal.z.toFixed(4) : null,
+      oldYDistCm: frameOldYDistCm !== null ? +frameOldYDistCm.toFixed(2) : null,
+      rawPerpDistCm: framePerpDistCm !== null ? +framePerpDistCm.toFixed(2) : null,
+      filteredDistCm: state.methodB.medianVerticalDistCm !== null ? +state.methodB.medianVerticalDistCm.toFixed(2) : null,
+      depthVerticalCm: depthVerticalCm !== null ? +depthVerticalCm.toFixed(2) : null,
+      resolution: state.rawTelemetry.resolution,
+      fx: intrinsics ? intrinsics.fx : null,
+      fy: intrinsics ? intrinsics.fy : null
+    });
+    if (state.diagnosticLog.length > 500) {
+      state.diagnosticLog.shift();
+    }
+  }
 
   // ------------------------------------------------------------------
   // 3. Movement-Aware Recalibration Telemetry
@@ -1873,15 +2003,18 @@ function renderMethodBDiagnosticsUI() {
     diagCard = document.createElement('div');
     diagCard.id = 'hud-method-b-diag';
     diagCard.className = 'hud-calib-card';
-    diagCard.style.cssText = 'position:absolute; top:66px; left:12px; right:12px; padding:10px 14px; background:rgba(10,16,28,0.95); border:1.5px solid rgba(0,229,255,0.45); border-radius:12px; pointer-events:none; z-index:15; box-shadow:0 6px 20px rgba(0,0,0,0.65);';
+    diagCard.style.cssText = 'position:absolute; top:66px; left:12px; right:12px; padding:10px 14px; background:rgba(10,16,28,0.95); border:1.5px solid rgba(0,229,255,0.45); border-radius:12px; pointer-events:auto; z-index:15; box-shadow:0 6px 20px rgba(0,0,0,0.65);';
     diagCard.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid rgba(255,255,255,0.12);">
-        <span style="font-family:monospace; font-size:0.75rem; font-weight:800; color:#00e5ff; letter-spacing:0.5px;">📐 ARCORE TRACKING &amp; DEPTH VALIDATION</span>
-        <span id="diag-b-status-badge" class="badge checking" style="font-size:0.68rem; padding:2px 8px; border-radius:10px;">SAMPLING</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid rgba(255,255,255,0.12); gap:6px; flex-wrap:wrap;">
+        <span style="font-family:monospace; font-size:0.74rem; font-weight:800; color:#00e5ff; letter-spacing:0.4px;">📐 ARCORE TRACKING &amp; DEPTH VALIDATION</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="btn-diag-toggle" style="background:rgba(0,229,255,0.12); color:#67e8f9; border:1px solid rgba(0,229,255,0.35); border-radius:6px; font-size:0.66rem; padding:2px 7px; cursor:pointer;">Debug</button>
+          <span id="diag-b-status-badge" class="badge checking" style="font-size:0.68rem; padding:2px 8px; border-radius:10px;">SAMPLING</span>
+        </div>
       </div>
       <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; text-align:center;">
         <div>
-          <div style="font-size:0.62rem; color:#8ea0b4; text-transform:uppercase; font-weight:600;">AR Tracking</div>
+          <div style="font-size:0.62rem; color:#8ea0b4; text-transform:uppercase; font-weight:600;">AR (Perp)</div>
           <div id="diag-b-median" style="font-size:0.86rem; font-weight:800; color:#00e5ff; font-family:monospace;">-- cm</div>
         </div>
         <div>
@@ -1894,7 +2027,7 @@ function renderMethodBDiagnosticsUI() {
         </div>
         <div>
           <div style="font-size:0.62rem; color:#8ea0b4; text-transform:uppercase; font-weight:600;">Samples (Std)</div>
-          <div id="diag-b-samples" style="font-size:0.86rem; font-weight:800; color:#fff; font-family:monospace;">0 / 60</div>
+          <div id="diag-b-samples" style="font-size:0.86rem; font-weight:800; color:#fff; font-family:monospace;">0 / 75</div>
         </div>
       </div>
       <div style="margin-top:6px; font-size:0.72rem; color:#c7d6e8; display:flex; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.08); padding-top:4px;">
@@ -1902,8 +2035,65 @@ function renderMethodBDiagnosticsUI() {
         <span>Floor Validation: <strong id="diag-b-depth-val" style="color:#00e676;">Checking</strong></span>
         <span>Status: <strong id="diag-b-stability" style="color:#ffb300;">Stabilizing</strong></span>
       </div>
+      <div id="diag-raw-panel" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.18); font-family:monospace; font-size:0.66rem; line-height:1.45; color:#cbd5e1;">
+        <div id="diag-raw-lines" style="display:grid; grid-template-columns:1fr; gap:2px; max-height:175px; overflow-y:auto;"></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" id="btn-diag-json" style="background:rgba(59,130,246,0.18); color:#93c5fd; border:1px solid rgba(59,130,246,0.4); border-radius:6px; font-size:0.66rem; padding:3px 8px; cursor:pointer;">Export JSON</button>
+          <button type="button" id="btn-diag-csv" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); border-radius:6px; font-size:0.66rem; padding:3px 8px; cursor:pointer;">Export CSV</button>
+        </div>
+      </div>
     `;
     elements.arOverlay.appendChild(diagCard);
+
+    const toggleBtn = diagCard.querySelector('#btn-diag-toggle');
+    const rawPanel = diagCard.querySelector('#diag-raw-panel');
+    if (toggleBtn && rawPanel) {
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.diagExpanded = !state.diagExpanded;
+        rawPanel.style.display = state.diagExpanded ? 'block' : 'none';
+        toggleBtn.textContent = state.diagExpanded ? 'Hide Debug' : 'Debug';
+      });
+    }
+
+    const downloadFile = (content, filename, mime) => {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const jsonBtn = diagCard.querySelector('#btn-diag-json');
+    if (jsonBtn) {
+      jsonBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          refSpaceType: state.xrRefSpaceType,
+          latestRawTelemetry: state.rawTelemetry,
+          samples: state.diagnosticLog
+        };
+        downloadFile(JSON.stringify(payload, null, 2), `ar_diagnostics_${Date.now()}.json`, 'application/json');
+      });
+    }
+
+    const csvBtn = diagCard.querySelector('#btn-diag-csv');
+    if (csvBtn) {
+      csvBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rows = state.diagnosticLog || [];
+        const headers = ['timestampMs','refSpaceType','trackingStatus','hitCount','camX','camY','camZ','planeX','planeY','planeZ','normX','normY','normZ','oldYDistCm','rawPerpDistCm','filteredDistCm','depthVerticalCm','resolution','fx','fy'];
+        const csv = [headers.join(',')].concat(
+          rows.map((r) => headers.map((h) => r[h] ?? '').join(','))
+        ).join('\n');
+        downloadFile(csv, `ar_diagnostics_${Date.now()}.csv`, 'text/csv');
+      });
+    }
   }
 
   if (diagCard) {
@@ -1933,7 +2123,26 @@ function renderMethodBDiagnosticsUI() {
     }
     if (sampEl) {
       const stdStr = b.validSamplesCount >= 2 ? ` (±${b.stdDevCm.toFixed(1)})` : '';
-      sampEl.textContent = `${b.validSamplesCount}/60${stdStr}`;
+      sampEl.textContent = `${b.validSamplesCount}/75${stdStr}`;
+    }
+
+    const rawLinesEl = document.getElementById('diag-raw-lines');
+    if (rawLinesEl && state.diagExpanded && state.rawTelemetry) {
+      const rt = state.rawTelemetry;
+      const fmtV = (v) => v ? `(${v.x.toFixed(3)}, ${v.y.toFixed(3)}, ${v.z.toFixed(3)})` : 'n/a';
+      const intr = rt.intrinsics
+        ? `fx:${rt.intrinsics.fx} fy:${rt.intrinsics.fy} cx:${rt.intrinsics.cx} cy:${rt.intrinsics.cy} (${rt.intrinsics.hfovDeg}°x${rt.intrinsics.vfovDeg}°)`
+        : 'n/a';
+      rawLinesEl.innerHTML = `
+        <div><strong>Raw Cam XYZ:</strong> ${fmtV(rt.camPos)}</div>
+        <div><strong>Raw Plane XYZ:</strong> ${fmtV(rt.planePos)}</div>
+        <div><strong>Plane Normal:</strong> ${fmtV(rt.planeNormal)}</div>
+        <div><strong>Old Y-Dist (Raw):</strong> ${rt.oldYDistCm !== null ? rt.oldYDistCm.toFixed(2) + ' cm' : 'n/a'} | <strong>Perp Dist (Raw):</strong> ${rt.perpDistCm !== null ? rt.perpDistCm.toFixed(2) + ' cm' : 'n/a'}</div>
+        <div><strong>Filtered Perp Median:</strong> ${rt.filteredDistCm !== null ? rt.filteredDistCm.toFixed(2) + ' cm' : 'n/a'} | <strong>Hits:</strong> ${rt.hitCount}</div>
+        <div><strong>Tracking:</strong> ${state.trackingStatus} | <strong>RefSpace:</strong> ${state.xrRefSpaceType || 'n/a'} | <strong>t:</strong> ${rt.timestamp.toFixed(0)}ms</div>
+        <div><strong>Resolution:</strong> ${rt.resolution || 'n/a'} | <strong>Intrinsics:</strong> ${intr}</div>
+        <div><strong>Lens/Cam:</strong> ${rt.lensInfo}</div>
+      `;
     }
     if (tiltEl) {
       tiltEl.textContent = `${state.phoneTiltDeg.toFixed(1)}°`;
@@ -3026,6 +3235,22 @@ function processLandmarksAndMeasurements(backendData, snapshot) {
 
   state.detectedKeypointsMap = keypointsMap;
   state.measurementNotices = [];
+
+  // Measurement reliability status (do not pretend result is accurate when distance confidence is low)
+  const depthDisp = state.depthValidation && state.depthValidation.disparityCm;
+  const sampleCount = state.methodB ? state.methodB.validSamplesCount : 0;
+  let reliability = 'HIGH';
+  if (state.trackingStatus === 'EMULATED_3DOF' || !state.isTrackingStable) {
+    reliability = 'LOW';
+    state.measurementNotices.push('Reliability LOW: AR positional tracking was not 6DoF-stable at capture. Rescan with steady 6DoF tracking.');
+  } else if (depthDisp !== null && depthDisp > 4.5) {
+    reliability = 'LOW';
+    state.measurementNotices.push(`Reliability LOW: AR plane vs Depth Sensor disparity is ${depthDisp.toFixed(1)} cm (> 4.5 cm). Verify flat surface lock.`);
+  } else if (!state.isSimulator && sampleCount < 30) {
+    reliability = 'MODERATE';
+    state.measurementNotices.push(`Reliability MODERATE: Only ${sampleCount} hit-test distance samples collected.`);
+  }
+  state.measurementReliability = reliability;
 
   // Transparent notice regarding surface plane assumption
   state.measurementNotices.push('Measurements assume garment is laid flat on the detected surface plane (2mm fabric offset applied). Wrinkled fabric or non-planar elevation may cause measurement variance.');
