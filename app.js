@@ -1910,7 +1910,7 @@ function renderMethodBDiagnosticsUI() {
   }
 
   if (diagCard) {
-    diagCard.style.display = 'none'; // Hidden per user request for consumer UI
+    diagCard.style.display = 'block';
     const medEl = document.getElementById('diag-b-median');
     const depthEl = document.getElementById('diag-b-depth');
     const dispEl = document.getElementById('diag-b-disparity');
