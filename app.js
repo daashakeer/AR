@@ -1396,11 +1396,13 @@ async function startARSession() {
     if (isGestureRequired) {
       showToast('Tap "Start Camera Scan" to open AR camera.');
     } else if (isDenied) {
-      showErrorBanner(
-        'Camera & AR permissions are compulsory to scan garments. If you accidentally tapped Deny, tap the lock/settings icon in Chrome’s address bar → Permissions → Allow Camera & AR, then try again.'
-      );
+      const msg = 'Camera & AR permissions are compulsory to scan garments. If you accidentally tapped Deny, tap the lock/settings icon in Chrome’s address bar → Permissions → Allow Camera & AR, then try again.';
+      showErrorBanner(msg);
+      showARErrorModal('Camera & AR Permission Required', msg, `${err.name}: ${err.message}`);
     } else {
-      showErrorBanner(`Could not start AR: ${err.message}`);
+      const msg = `Could not start AR: ${err.message}`;
+      showErrorBanner(msg);
+      showARErrorModal('Could Not Open AR Camera', msg, `${err.name || 'Error'}: ${err.message || 'Unknown error'} | HTTPS: ${window.isSecureContext} | WebXR: ${'xr' in navigator}`);
     }
   }
 }
@@ -4056,6 +4058,50 @@ function showErrorBanner(msg) {
 
 function hideErrorBanner() {
   if (elements.arErrorBanner) elements.arErrorBanner.classList.add('hidden');
+}
+
+function showARErrorModal(title, message, techDetails = '') {
+  let modal = document.getElementById('ar-error-popup-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'ar-error-popup-modal';
+    modal.style.cssText = 'position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,0.68); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);';
+    modal.innerHTML = `
+      <div style="width:100%; max-width:460px; background:#0f172a; color:#f8fafc; border:1px solid rgba(248,113,113,0.45); border-radius:16px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,0.6); font-family:inherit;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
+          <h3 id="ar-err-modal-title" style="margin:0; font-size:1.05rem; font-weight:700; color:#fca5a5;"></h3>
+          <button type="button" id="ar-err-modal-close" aria-label="Close" style="background:rgba(255,255,255,0.08); border:none; color:#cbd5e1; width:28px; height:28px; border-radius:50%; font-size:1.1rem; cursor:pointer;">&times;</button>
+        </div>
+        <p id="ar-err-modal-msg" style="margin:0 0 12px; font-size:0.9rem; line-height:1.5; color:#cbd5e1;"></p>
+        <pre id="ar-err-modal-tech" style="margin:0 0 16px; padding:10px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1); font-family:monospace; font-size:0.74rem; color:#93c5fd; white-space:pre-wrap; word-break:break-word;"></pre>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="ar-err-modal-retry" class="btn btn-primary btn-small">Retry AR Camera</button>
+          <button type="button" id="ar-err-modal-dismiss" class="btn btn-secondary btn-small">Dismiss</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const close = () => { modal.style.display = 'none'; };
+    modal.querySelector('#ar-err-modal-close').addEventListener('click', close);
+    modal.querySelector('#ar-err-modal-dismiss').addEventListener('click', close);
+    modal.querySelector('#ar-err-modal-retry').addEventListener('click', () => {
+      close();
+      startARSession();
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+  }
+
+  modal.querySelector('#ar-err-modal-title').textContent = title;
+  modal.querySelector('#ar-err-modal-msg').textContent = message;
+  const techEl = modal.querySelector('#ar-err-modal-tech');
+  if (techEl) {
+    techEl.textContent = techDetails || '';
+    techEl.style.display = techDetails ? 'block' : 'none';
+  }
+  modal.style.display = 'flex';
 }
 
 /**
