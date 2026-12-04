@@ -1285,8 +1285,8 @@ async function startARSession() {
       await gl.makeXRCompatible();
     }
 
-    // Required: hit-test + camera-access (compulsory for garment scanning)
-    // Optional: dom-overlay, local-floor, depth-sensing (graceful fallback if device lacks Depth API)
+    // Primary: require hit-test + camera-access; fallback on NotSupportedError to hit-test required + camera-access optional
+    // Never retry on NotAllowedError (permission denied) to avoid duplicate prompts.
     const sessionInit = {
       requiredFeatures: ['hit-test', 'camera-access'],
       optionalFeatures: ['dom-overlay', 'local-floor', 'depth-sensing'],
@@ -1297,7 +1297,20 @@ async function startARSession() {
       }
     };
 
-    const session = await navigator.xr.requestSession('immersive-ar', sessionInit);
+    let session;
+    try {
+      session = await navigator.xr.requestSession('immersive-ar', sessionInit);
+    } catch (e1) {
+      if (e1.name === 'NotAllowedError' || /permission|denied|not allowed/i.test(e1.message || '')) {
+        throw e1;
+      }
+      logMsg(`Primary AR session failed (${e1.name}: ${e1.message}), trying compatible fallback...`, 'warn');
+      session = await navigator.xr.requestSession('immersive-ar', {
+        requiredFeatures: ['hit-test'],
+        optionalFeatures: ['dom-overlay', 'local-floor', 'camera-access'],
+        domOverlay: { root: elements.arOverlay }
+      });
+    }
 
     state.xrSession = session;
     logMsg('WebXR session granted.', 'success');
@@ -1376,11 +1389,13 @@ async function startARSession() {
     console.error('AR session error:', err);
     elements.arContainer.classList.add('hidden');
     elements.screenLanding.classList.remove('hidden');
+    const isGestureRequired = err.name === 'SecurityError' && /user gesture|activation/i.test(err.message || '');
     const isDenied =
       err.name === 'NotAllowedError' ||
-      err.name === 'SecurityError' ||
       /permission|denied|not allowed/i.test(err.message || '');
-    if (isDenied) {
+    if (isGestureRequired) {
+      showToast('Tap "Start Camera Scan" to open AR camera.');
+    } else if (isDenied) {
       showErrorBanner(
         'Camera & AR permissions are compulsory to scan garments. If you accidentally tapped Deny, tap the lock/settings icon in Chrome’s address bar → Permissions → Allow Camera & AR, then try again.'
       );
