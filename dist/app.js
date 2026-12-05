@@ -683,13 +683,9 @@ const resultSection = document.getElementById("result-section");
 const errorToast = document.getElementById("error-toast");
 
 analyzeBtn.addEventListener("click", async () => {
-  const name = document.getElementById("name-input").value.trim();
+  const name = "Guest";
   const waist = parseFloat(document.getElementById("waist-input").value);
 
-  if (!name) {
-    showError("Please enter your name.");
-    return;
-  }
   if (!uploadedFile && !capturedBlob) {
     showError("Please upload or capture a pant image.");
     return;
@@ -751,7 +747,7 @@ function setLoading(on, label = "") {
 }
 
 function showResults(data, name) {
-  document.getElementById("result-greeting").textContent = `Hello ${name},`;
+  document.getElementById("result-greeting").textContent = "Your AI Fit Profile";
   document.getElementById("result-size").textContent = data.recommended_size;
   document.getElementById("result-waist").textContent = `${data.waist}in`;
   document.getElementById("result-outseam").textContent = `${data.outseam}in`;
