@@ -1,725 +1,298 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-  <title>AR Distance Calculator — Precision Spatial Measurement</title>
-  <link rel="stylesheet" href="style.css?v=10">
-  <!-- Inline theme preloader to eliminate theme flash -->
-  <script>
-    (function() {
-      try {
-        const saved = localStorage.getItem('ar-theme');
-        const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-        const theme = saved || (prefersLight ? 'light' : 'dark');
-        document.documentElement.setAttribute('data-theme', theme);
-      } catch (e) {}
-    })();
-  </script>
-  <!-- OpenCV.js for real-time live computer vision edge & contour tracking -->
-  <script id="opencv-script" async src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.1/dist/opencv.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Slyte AI Fit Assistant | Find Your Perfect Size</title>
+  <meta name="description" content="Use the Slyte AI Fit Assistant to find your perfect custom fit for pants and trousers. No tape measure required.">
+
+  <!-- Performance Preconnect Hints -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://dashgaming-slyte.hf.space">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+  <link rel="icon" type="image/png" href="images/logos/slyte-only-logo-black.png">
+  <link rel="stylesheet" href="style.css?v=1">
 </head>
+
 <body>
-  <!-- Main Application Container -->
-  <div id="app">
 
-    <!-- 1. LANDING & CAPABILITY SCREEN -->
-    <section id="screen-landing" class="screen active">
+  <!-- Top Header -->
+  <header class="site-header">
+    <a href="index.html" class="brand-logo" aria-label="Slyte Home">
+      <img src="images/logos/slyte-logo-black.png" alt="Slyte Logo" width="120" height="35">
+    </a>
+  </header>
 
-      <!-- Consumer Navigation Bar -->
-      <nav class="nav-bar">
-        <div class="nav-brand">
-          <div class="brand-glyph" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+  <main class="main-content" id="mainContent">
+    <div class="app-container">
+
+      <!-- Header -->
+      <div class="ai-fit-header">
+        <h1>AI Fit Assistant</h1>
+        <p class="ai-fit-subtitle">Find your perfect custom size in 10 seconds.</p>
+      </div>
+
+      <!-- Step 1: Name -->
+      <div class="step-header">STEP 1 — ENTER YOUR NAME</div>
+      <input id="name-input" class="text-input" type="text" placeholder="Enter your name" autocomplete="name">
+
+      <!-- Step 2: Upload -->
+      <div class="step-header">STEP 2 — UPLOAD A FLAT LAID PANT IMAGE</div>
+      <div id="upload-zone" role="button" tabindex="0" aria-label="Upload flat laid pant image">
+        <div class="upload-arrow">
+          <svg viewBox="0 0 2461 3095" preserveAspectRatio="xMidYMid meet">
+            <path
+              d="M2211.43 1709.41L2256.71 1910.52V1910.52L2246.96 1912.71L2292.24 2113.82L2302 2111.62L2347.29 2312.73H2347.29L2337.53 2314.93L2382.82 2516.04L2392.57 2513.84V2513.84L2437.86 2714.95H2437.86L2428.1 2717.14L2448.88 2809.42L2321.49 2861.11L2325.25 2870.38L2054.75 2980.12L2050.99 2970.86L1925.36 3021.83L1892.13 2930.14L1882.72 2933.55L1809.17 2730.65L1818.58 2727.24L1745.03 2524.34L1735.62 2527.75L1662.07 2324.85L1671.48 2321.44L1597.93 2118.54L1588.52 2121.95L1514.97 1919.05L1524.38 1915.64L1450.83 1712.74L1441.42 1716.15L1367.88 1513.25L1377.28 1509.84L1303.73 1306.94L1294.32 1310.35L1220.77 1107.45L1230.18 1104.04L1193.4 1002.59L1182.83 973.442L1174.38 1003.27L1144.78 1107.7L1154.4 1110.42L1095.2 1319.27L1085.58 1316.55L1026.38 1525.4L1036 1528.12L976.8 1736.97L967.179 1734.25L907.979 1943.1L917.6 1945.83L858.399 2154.67L848.779 2151.95L789.579 2360.8L799.199 2363.52L740 2572.38L730.379 2569.65L671.179 2778.5L680.8 2781.22L621.6 2990.08L611.979 2987.35L584.864 3083L519.827 3070.92L518 3080.75L370 3053.25L371.827 3043.42L223.827 3015.92L222 3025.75L74 2998.25L75.8271 2988.42L11.5898 2976.48L26.501 2892.99L16.6562 2891.23L49.9688 2704.7L59.8135 2706.46L93.126 2519.93L83.2812 2518.17L116.594 2331.64L126.438 2333.4L159.751 2146.87L149.906 2145.11L183.219 1958.58L193.062 1960.34L226.376 1773.8L216.531 1772.05L249.844 1585.52L259.688 1587.27L293 1400.74L283.156 1398.98L316.469 1212.45L326.313 1214.21L359.626 1027.68L349.781 1025.92L383.094 839.391L392.938 841.148L426.251 654.617L416.406 652.859L449.719 466.328L459.563 468.086L492.876 281.555L483.031 279.797L516.344 93.2656L526.188 95.0234L541.373 10H640.792V0H856.375V10H1071.96V0H1287.54V10H1503.12V0H1718.71V10H1818.5L1839.39 102.751L1849.14 100.554V100.553L1894.43 301.661H1894.43L1884.67 303.857L1929.96 504.965L1939.71 502.769V502.768L1985 703.875L1975.24 706.072L2020.53 907.179L2030.29 904.982L2075.57 1106.09V1106.09L2065.82 1108.29L2111.1 1309.39L2120.86 1307.2L2166.14 1508.3V1508.3L2156.39 1510.5L2201.67 1711.61L2211.43 1709.41Z"
+              fill="none"
+              stroke="#000"
+              stroke-width="120"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <div class="upload-label">Upload flat laid pant image</div>
+        <div class="upload-hint">Tap to upload or use camera</div>
+        <img id="upload-preview" alt="Uploaded pant">
+        <span id="upload-success-badge">✓ Ready</span>
+      </div>
+
+      <!-- Step 3: Waist -->
+      <div class="step-header">STEP 3 — ENTER WAIST SIZE</div>
+      <div class="waist-wrapper">
+        <input id="waist-input" type="number" inputmode="numeric" placeholder="Enter your waist size" min="24" max="60" step="1">
+      </div>
+
+      <!-- CTA -->
+      <div class="social-proof">Used by 500+ Users</div>
+      <button id="analyze-btn" type="button">ANALYZE MY FIT</button>
+
+      <!-- Spinner -->
+      <div class="spinner-wrap" id="spinner">
+        <div class="spinner"></div>
+        <div class="spinner-label" id="spinner-label">Removing background with SAM3…</div>
+      </div>
+
+      <!-- Error toast -->
+      <div class="error-toast" id="error-toast" role="alert"></div>
+
+      <!-- Result -->
+      <div class="result-section" id="result-section">
+        <div id="sync-badge" class="sync-badge" style="display:none;"></div>
+        <img id="result-image" alt="AI Detection Result">
+        <div class="result-caption">AI Detection Result</div>
+        <div class="results-card">
+          <div class="results-header" id="result-greeting"></div>
+          <div class="size-label">Recommended Size</div>
+          <div class="size-badge" id="result-size"></div>
+          <div class="detail-grid">
+            <div><div class="detail-label">Waist</div><div class="detail-value" id="result-waist"></div></div>
+            <div><div class="detail-label">Outseam</div><div class="detail-value" id="result-outseam"></div></div>
+            <div><div class="detail-label">Inseam</div><div class="detail-value" id="result-inseam"></div></div>
+            <div><div class="detail-label">Ankle</div><div class="detail-value" id="result-ankle"></div></div>
+          </div>
+          <div id="result-pant-type" class="result-pant-type" style="display:none;"></div>
+          <div class="gpu-footer" id="gpu-footer"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Mobile Picker Overlay + Sheet -->
+  <div id="picker-overlay"></div>
+  <div id="picker-sheet">
+    <div class="picker-drag-handle"></div>
+    <img src="images/other/pant_photo_guide.png" alt="Add your pant photo guide" class="picker-guide-img">
+    <div class="picker-actions">
+      <button type="button" class="picker-btn picker-btn-camera" id="pick-camera">
+        <span class="material-symbols-outlined">photo_camera</span>
+        <span>Take Photo</span>
+      </button>
+      <button type="button" class="picker-btn picker-btn-gallery" id="pick-files">
+        <span class="material-symbols-outlined">image</span>
+        <span>Choose from Gallery</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Phone Tilt Fullscreen Camera -->
+  <div id="tilt-screen">
+    <div class="ts-app">
+
+      <!-- Camera layer -->
+      <div class="camera-layer">
+        <video id="camera-feed" autoplay playsinline muted></video>
+        <div id="camera-fallback" class="camera-fallback ts-hidden">
+          <div class="fallback-icon">📷</div>
+          <p id="fallback-message">Initializing camera…</p>
+          <button id="retry-camera-btn" class="btn-retry" type="button">Try Again</button>
+        </div>
+      </div>
+
+      <!-- Overlay layer -->
+      <div class="overlay-layer">
+
+        <!-- Top bar -->
+        <header class="top-bar" id="ts-top-bar">
+          <button class="ts-back-btn" id="tilt-back" type="button" aria-label="Close camera">←</button>
+          <div class="status-pill" id="status-pill">
+            <span class="status-dot" id="status-dot"></span>
+            <span class="status-label" id="status-label">Calibrating…</span>
+          </div>
+          <button class="icon-btn" id="ts-settings-btn" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
-          </div>
-          <span class="brand-text">AR Measure</span>
-        </div>
-
-        <div class="nav-links">
-          <a href="#how-it-works" class="nav-link">How It Works</a>
-          <a href="#features" class="nav-link">Features</a>
-          <a href="#faq" class="nav-link">FAQ</a>
-        </div>
-
-        <div class="nav-actions">
-          <!-- System Ready Indicator Pill -->
-          <div class="system-status-pill" title="System Status">
-            <span class="status-pulse-dot"></span>
-            <span class="status-pill-text">Ready</span>
-          </div>
-
-          <!-- Apple Dark / Light Mode Toggle -->
-          <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Dark and Light Mode" title="Toggle Theme">
-            <span class="theme-icon sun-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="5"></circle>
-                <line x1="12" y1="1" x2="12" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="23"></line>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                <line x1="1" y1="12" x2="3" y2="12"></line>
-                <line x1="21" y1="12" x2="23" y2="12"></line>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-              </svg>
-            </span>
-            <span class="theme-icon moon-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-            </span>
-            <span id="theme-toggle-label" class="theme-toggle-label">Dark</span>
           </button>
-        </div>
-      </nav>
+        </header>
 
-      <!-- Consumer Hero Header -->
-      <header class="hero-header">
-        <span class="eyebrow-tag">Spatial AI &bull; No Measuring Tape Needed</span>
-        <h1 class="hero-title">Measure Clothes in 3D with Your Camera.</h1>
-        <p class="subtitle">Lay your trousers flat, point your phone camera, and get instant, accurate Waist and Outseam measurements powered by computer vision.</p>
-
-        <!-- Main Hero CTAs -->
-        <div class="hero-cta-group">
-          <button type="button" id="btn-start-hrnet" class="btn btn-primary btn-large">
-            <span class="btn-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-            </span>
-            <span class="btn-text">Start Camera Scan</span>
-          </button>
-
-          <button type="button" id="btn-start-sim" class="btn btn-secondary btn-large">
-            <span class="btn-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                <line x1="8" y1="21" x2="16" y2="21"></line>
-                <line x1="12" y1="17" x2="12" y2="21"></line>
-              </svg>
-            </span>
-            <span class="btn-text">Try 3D Simulator Demo</span>
-          </button>
-          <input type="file" id="sim-file-input" accept="image/*" style="display:none;">
-        </div>
-
-        <!-- Trust Badges -->
-        <div class="trust-badges-row">
-          <span class="trust-badge">🎯 Sub-Centimeter 3D Accuracy</span>
-          <span class="trust-badge">⚡ Instant Sizing in Seconds</span>
-          <span class="trust-badge">🔒 100% Private (Runs On-Device)</span>
-        </div>
-      </header>
-
-      <main class="card-container">
-
-        <!-- Device Compatibility Callout (HIDDEN by default; only shown if AR is unsupported) -->
-        <div id="device-compatibility-banner" class="device-banner hidden">
-          <div class="device-banner-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-              <line x1="8" y1="21" x2="16" y2="21"></line>
-              <line x1="12" y1="17" x2="12" y2="21"></line>
-            </svg>
-          </div>
-          <div class="device-banner-content">
-            <div class="device-banner-header">
-              <h3 id="device-compat-title">AR Camera Scan Not Supported on this Device</h3>
-              <span class="device-banner-badge">Notice</span>
-            </div>
-            <p id="device-compat-desc">
-              Live spatial 3D camera tracking requires <strong>Google Chrome on Android</strong> with ARCore. You can still test and measure any trouser photo right now using our <strong>Interactive 3D Simulator</strong> below.
-            </p>
-            <div style="margin-top:12px;">
-              <button type="button" id="btn-compat-sim" class="btn btn-secondary btn-small">
-                <span>Launch 3D Simulator Demo</span>
-              </button>
-            </div>
+        <!-- Horizon level line -->
+        <div class="horizon-container" id="ts-horizon-container" aria-hidden="true">
+          <div class="horizon-line" id="ts-horizon-line">
+            <div class="horizon-tick left"></div>
+            <div class="horizon-center-dot" id="ts-horizon-dot"></div>
+            <div class="horizon-tick right"></div>
           </div>
         </div>
 
-        <!-- How It Works Section (3-Step Guide) -->
-        <section id="how-it-works" class="consumer-section">
-          <div class="section-header">
-            <span class="section-eyebrow">Simple &amp; Fast</span>
-            <h2 class="section-title">How It Works</h2>
-            <p class="section-subtitle">Three easy steps to accurate garment sizing.</p>
-          </div>
-
-          <div class="steps-grid">
-            <div class="step-card">
-              <span class="step-badge">STEP 01</span>
-              <h3>Lay Flat</h3>
-              <p>Place your trousers flat on any floor or rug with good room lighting. Smooth out major fabric wrinkles.</p>
-            </div>
-
-            <div class="step-card">
-              <span class="step-badge">STEP 02</span>
-              <h3>Aim &amp; Map</h3>
-              <p>Move your phone slowly over the trousers in small circles. The camera maps the floor depth in real 3D.</p>
-            </div>
-
-            <div class="step-card">
-              <span class="step-badge">STEP 03</span>
-              <h3>Instant Results</h3>
-              <p>When the green indicator locks, tap Scan. AI automatically pinpoints key landmarks for exact Waist &amp; Outseam.</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- Why AR Measure Section (Key Benefits) -->
-        <section id="features" class="consumer-section">
-          <div class="section-header">
-            <span class="section-eyebrow">Engineered for Accuracy</span>
-            <h2 class="section-title">Why It's Better</h2>
-          </div>
-
-          <div class="features-grid">
-            <div class="feature-box">
-              <div class="feature-icon-wrapper">📐</div>
-              <div>
-                <h4>True 3D Spatial Geometry</h4>
-                <p>Computes physical Euclidean distances directly from floor depth, eliminating 2D camera perspective distortions.</p>
-              </div>
-            </div>
-
-            <div class="feature-box">
-              <div class="feature-icon-wrapper">🧠</div>
-              <div>
-                <h4>DeepFashion2 AI Detection</h4>
-                <p>Neural networks automatically recognize waist corners and outseam lines without manual stickers or reference cards.</p>
-              </div>
-            </div>
-
-            <div class="feature-box">
-              <div class="feature-icon-wrapper">⚖️</div>
-              <div>
-                <h4>Dual-Engine Verification</h4>
-                <p>Cross-validates ARCore spatial floor elevation with optical depth sensors for maximum measurement consistency.</p>
-              </div>
-            </div>
-
-            <div class="feature-box">
-              <div class="feature-icon-wrapper">🔒</div>
-              <div>
-                <h4>100% Private &amp; On-Device</h4>
-                <p>All camera frames and calculations stay in your browser session. No photos are uploaded or stored remotely.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Ready to Measure CTA Banner -->
-        <div class="cta-banner-card">
-          <h3>Ready to Measure Your Trousers?</h3>
-          <p>Scan with your Android AR camera, or test with sample photos on PC and iPhone.</p>
-          <div class="hero-cta-group" style="margin-top:0;">
-            <button type="button" class="btn btn-primary" onclick="document.getElementById('btn-start-hrnet').click()">
-              <span>Start Camera Scan</span>
-            </button>
-            <button type="button" class="btn btn-secondary" onclick="document.getElementById('btn-start-sim').click()">
-              <span>Launch 3D Simulator</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Consumer FAQ Section -->
-        <section id="faq" class="consumer-section">
-          <div class="section-header">
-            <span class="section-eyebrow">Got Questions?</span>
-            <h2 class="section-title">Frequently Asked Questions</h2>
-          </div>
-
-          <div class="faq-list">
-            <div class="faq-item">
-              <div class="faq-q">How accurate are the measurements?</div>
-              <div class="faq-a">Our 3D ray-plane intersection engine is calibrated within &plusmn;0.5 inches of a tailor's tape measure when trousers are placed flat in good room lighting.</div>
-            </div>
-
-            <div class="faq-item">
-              <div class="faq-q">How is the trouser waist size calculated?</div>
-              <div class="faq-a">The app calculates the flat physical waistband width in inches, then applies the tailor standard formula: <code>(width + 1) &times; 2</code>, rounded to whole sizes (e.g., 32, 34, 36).</div>
-            </div>
-
-            <div class="faq-item">
-              <div class="faq-q">Which devices support live camera scanning?</div>
-              <div class="faq-a">Native AR camera scanning requires <strong>Google Chrome on Android</strong> with ARCore. If you are on an iPhone, iPad, Mac, or PC, you can use the <strong>Interactive 3D Simulator</strong> to test and measure trousers with sample photos.</div>
-            </div>
-
-            <div class="faq-item">
-              <div class="faq-q">Are my photos uploaded to a cloud server?</div>
-              <div class="faq-a">No. Spatial 3D tracking and neural landmark measurements execute locally inside your web browser. Your camera stream is never recorded or stored.</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Hidden Compatibility Elements (Preserves 100% existing JS & Test functionality) -->
-        <div style="display:none;" aria-hidden="true">
-          <button id="btn-start-opencv"></button>
-          <button id="btn-start-manual"></button>
-          <button id="btn-start-scan"></button>
-          <button id="btn-mode-hrnet"></button>
-          <button id="btn-mode-opencv"></button>
-          <input type="checkbox" id="chk-calib-44">
-        </div>
-
-        <!-- Collapsible Developer Diagnostics Drawer (Tucked away at the bottom) -->
-        <details class="dev-diagnostics-drawer">
-          <summary>⚙️ Developer Diagnostics &amp; AR Sensor Telemetry</summary>
-          <div class="dev-diagnostics-content">
-            <!-- Diagnostics & AR Sensor Status Card -->
-            <div class="card status-card" style="margin:0;">
-              <div class="card-title-row">
-                <h3 class="card-title" style="font-size:0.92rem;">Device &amp; AR Sensor Status</h3>
-                <span class="system-spec-pill">Diagnostics</span>
-              </div>
-
-              <div id="compatibility-badges" class="diagnostic-grid">
-                <div class="diagnostic-item">
-                  <span class="diag-label">WebXR API</span>
-                  <span id="badge-webxr" class="badge checking">WebXR: Checking...</span>
-                </div>
-                <div class="diagnostic-item">
-                  <span class="diag-label">AR Hardware Mode</span>
-                  <span id="badge-ar" class="badge checking">AR Mode: Checking...</span>
-                </div>
-                <div class="diagnostic-item">
-                  <span class="diag-label">Surface Hit-Testing</span>
-                  <span id="badge-hittest" class="badge checking">Hit-Test: Checking...</span>
-                </div>
-                <div class="diagnostic-item">
-                  <span class="diag-label">Computer Vision</span>
-                  <span id="badge-opencv" class="badge checking">OpenCV.js: Checking...</span>
-                </div>
-              </div>
-
-              <div class="status-message-wrapper" style="margin-top:10px;">
-                <p id="compatibility-message" class="info-text">
-                  Checking device sensors and ARCore capability...
-                </p>
-              </div>
-            </div>
-
-            <!-- Camera & Lens Diagnostics Card -->
-            <div class="card status-card" style="margin:0;">
-              <div class="card-title-row">
-                <h3 class="card-title" style="font-size:0.92rem;">Camera Hardware &amp; Field of View</h3>
-                <button type="button" id="btn-run-camera-diag" class="btn btn-small btn-secondary" style="font-size:0.72rem; padding:3px 10px;">🔍 Run Diagnostics</button>
-              </div>
-              <div id="camera-diag-output" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-secondary); line-height:1.5;">
-                Click "Run Diagnostics" to inspect available rear lenses, resolutions, aspect ratios, and zoom limits.
-              </div>
-            </div>
-
-            <!-- Diagnostics Log Card -->
-            <div class="card log-card" style="margin:0;">
-              <div class="log-header">
-                <div class="log-title-group">
-                  <span class="log-title" style="font-size:0.86rem;">Diagnostics &amp; Tracking Log</span>
-                </div>
-                <button id="btn-clear-log" class="btn-link">Clear</button>
-              </div>
-              <div id="landing-debug-log" class="debug-terminal" style="max-height:160px;">
-                <div class="log-entry info">[System] Initializing AR Distance Calculator...</div>
-              </div>
-            </div>
-          </div>
-        </details>
-
-      </main>
-
-      <footer class="app-footer">
-        <span>AR Measure 3D &bull; Apple-Inspired Spatial Computing &bull; 100% Metric Accuracy</span>
-      </footer>
-    </section>
-
-    <!-- 2. AR VIEWPORT & DOM OVERLAY -->
-    <div id="ar-container" class="hidden">
-      <!-- WebGL Canvas for 3D coordinate tracking and line rendering -->
-      <canvas id="ar-canvas"></canvas>
-
-      <!-- WebXR DOM Overlay UI -->
-      <div id="ar-overlay">
-        <!-- Top Status Bar & Prominent Top Distance Bar -->
-        <div class="overlay-header">
-          <div class="hud-pill tracking-pill">
-            <span id="hud-tracking-dot" class="dot red"></span>
-            <span id="hud-tracking-text">Scanning surrounding surface...</span>
-          </div>
-          <div class="top-distance-bar" id="hud-dist-pill">
-            <span class="dist-icon">📏</span>
-            <span id="hud-dist-label" class="dist-label">Y-Distance:</span>
-            <span id="hud-distance-val" class="dist-val">--</span>
-          </div>
-          <!-- Wide-FOV Camera Mode Toggle Pill -->
-          <button type="button" id="btn-toggle-fov" class="btn-fov-pill" title="Toggle Wide Camera Mode (4:3 Full Sensor)">
-            <span id="fov-mode-icon">🔍</span>
-            <span id="fov-mode-text">Wide FOV</span>
-          </button>
-        </div>
-
-        <!-- Interactive 3-Step Live Guidance Stepper -->
-        <div id="ar-progress-stepper" class="ar-progress-stepper">
-          <div class="stepper-step active" id="step-node-1">
-            <div class="step-num" id="step-icon-1">1</div>
-            <div class="step-desc">
-              <span class="step-title">Map Surface</span>
-              <span class="step-sub" id="step-sub-1">Move in circles</span>
-            </div>
-          </div>
-          <div class="stepper-connector" id="step-conn-1"></div>
-          <div class="stepper-step" id="step-node-2">
-            <div class="step-num" id="step-icon-2">2</div>
-            <div class="step-desc">
-              <span class="step-title">Hold Steady</span>
-              <span class="step-sub" id="step-sub-2">Flat &lt; 5&deg;</span>
-            </div>
-          </div>
-          <div class="stepper-connector" id="step-conn-2"></div>
-          <div class="stepper-step" id="step-node-3">
-            <div class="step-num" id="step-icon-3">3</div>
-            <div class="step-desc">
-              <span class="step-title">Scan</span>
-              <span class="step-sub" id="step-sub-3">Tap Shutter</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quick Guidance Tip -->
-        <div id="ar-quick-tip" class="ar-quick-tip">
-          <span class="tip-icon">💡</span>
-          <span class="tip-text">Hold phone <strong>60–90 cm</strong> above trousers facing straight down</span>
-          <button type="button" id="btn-dismiss-tip" class="tip-close" title="Dismiss tip">&times;</button>
-        </div>
-
-        <!-- In-AR Mode Switcher & Calibration Indicator (Kept for compatibility) -->
-        <div class="ar-mode-pill-bar" style="display:none;">
-          <button type="button" id="btn-toggle-ar-mode" class="hud-mode-pill" title="Toggle Mode">
-            <span id="hud-mode-icon">📸</span>
-            <span id="hud-mode-text">Mode: HRNet AI</span>
-          </button>
-          <button type="button" id="btn-toggle-ar-calib" class="hud-calib-pill hidden" title="Toggle 44cm Calibration">
-            <span>🎯 44cm Test</span>
-          </button>
-        </div>
-
-        <!-- Live 44cm Calibration Stats Card (Visible in AR when 44cm mode active) -->
-        <div id="hud-calibration-card" class="hud-calib-card hidden">
-          <div class="calib-header">
-            <span class="calib-title">🎯 44.0 cm BENCHMARK</span>
-            <span id="calib-status-badge" class="badge checking">Tracking</span>
-          </div>
-          <div class="calib-body">
-            <div class="calib-stat-item">
-              <span class="stat-label">Live</span>
-              <span id="calib-live-val" class="stat-val">-- cm</span>
-            </div>
-            <div class="calib-stat-item">
-              <span class="stat-label">Error (&Delta;)</span>
-              <span id="calib-delta-val" class="stat-val">-- cm</span>
-            </div>
-            <div class="calib-stat-item">
-              <span class="stat-label">Mean Err</span>
-              <span id="calib-mean-err" class="stat-val">-- cm</span>
-            </div>
-            <div class="calib-stat-item">
-              <span class="stat-label">Std Dev (&sigma;)</span>
-              <span id="calib-std-val" class="stat-val">-- cm</span>
-            </div>
-          </div>
-          <div class="calib-footer" id="calib-stats-text">Samples: 0 &bull; Range: -- cm</div>
-        </div>
-
-        <!-- Step Instructions Banner -->
-        <div id="ar-step-banner" class="step-banner">
-          <span id="step-icon">🎯</span>
-          <span id="step-text">Aim camera at trousers</span>
-        </div>
-
-        <!-- Center 3D Reticle (Only visible during initial surface scan) -->
-        <div id="hud-reticle-container">
-          <div class="hud-reticle" id="hud-reticle">
-            <div class="reticle-ring"></div>
-            <div class="reticle-dot"></div>
-          </div>
-          <div id="hud-reticle-hint">Surface locked</div>
-        </div>
-
-        <!-- 2D Projected Marker Overlay & Dynamic Line -->
-        <div id="hud-markers-layer">
-          <div id="marker-a" class="ar-hud-marker hidden">
-            <div class="marker-pin pin-a">P1</div>
-            <div class="marker-coords" id="marker-a-coords">Point 1</div>
-          </div>
-          <div id="marker-b" class="ar-hud-marker hidden">
-            <div class="marker-pin pin-b">P2</div>
-            <div class="marker-coords" id="marker-b-coords">Point 2</div>
-          </div>
-          <!-- Dynamic Garment Pins Container -->
-          <div id="garment-pins-container"></div>
-          <!-- SVG Line connecting garment points -->
-          <svg id="marker-svg-line" class="marker-line-canvas">
-            <line id="svg-measure-line" x1="0" y1="0" x2="0" y2="0" stroke="#2997ff" stroke-width="3" stroke-dasharray="6,4" />
+        <!-- Pant outline SVG -->
+        <div class="pant-outline-wrapper" aria-hidden="true">
+          <svg id="ts-pant-svg" class="pant-svg" viewBox="0 0 2461 3095" preserveAspectRatio="xMidYMid meet">
+            <path
+              id="ts-pant-path"
+              class="pant-path"
+              d="M2211.43 1709.41L2256.71 1910.52V1910.52L2246.96 1912.71L2292.24 2113.82L2302 2111.62L2347.29 2312.73H2347.29L2337.53 2314.93L2382.82 2516.04L2392.57 2513.84V2513.84L2437.86 2714.95H2437.86L2428.1 2717.14L2448.88 2809.42L2321.49 2861.11L2325.25 2870.38L2054.75 2980.12L2050.99 2970.86L1925.36 3021.83L1892.13 2930.14L1882.72 2933.55L1809.17 2730.65L1818.58 2727.24L1745.03 2524.34L1735.62 2527.75L1662.07 2324.85L1671.48 2321.44L1597.93 2118.54L1588.52 2121.95L1514.97 1919.05L1524.38 1915.64L1450.83 1712.74L1441.42 1716.15L1367.88 1513.25L1377.28 1509.84L1303.73 1306.94L1294.32 1310.35L1220.77 1107.45L1230.18 1104.04L1193.4 1002.59L1182.83 973.442L1174.38 1003.27L1144.78 1107.7L1154.4 1110.42L1095.2 1319.27L1085.58 1316.55L1026.38 1525.4L1036 1528.12L976.8 1736.97L967.179 1734.25L907.979 1943.1L917.6 1945.83L858.399 2154.67L848.779 2151.95L789.579 2360.8L799.199 2363.52L740 2572.38L730.379 2569.65L671.179 2778.5L680.8 2781.22L621.6 2990.08L611.979 2987.35L584.864 3083L519.827 3070.92L518 3080.75L370 3053.25L371.827 3043.42L223.827 3015.92L222 3025.75L74 2998.25L75.8271 2988.42L11.5898 2976.48L26.501 2892.99L16.6562 2891.23L49.9688 2704.7L59.8135 2706.46L93.126 2519.93L83.2812 2518.17L116.594 2331.64L126.438 2333.4L159.751 2146.87L149.906 2145.11L183.219 1958.58L193.062 1960.34L226.376 1773.8L216.531 1772.05L249.844 1585.52L259.688 1587.27L293 1400.74L283.156 1398.98L316.469 1212.45L326.313 1214.21L359.626 1027.68L349.781 1025.92L383.094 839.391L392.938 841.148L426.251 654.617L416.406 652.859L449.719 466.328L459.563 468.086L492.876 281.555L483.031 279.797L516.344 93.2656L526.188 95.0234L541.373 10H640.792V0H856.375V10H1071.96V0H1287.54V10H1503.12V0H1718.71V10H1818.5L1839.39 102.751L1849.14 100.554V100.553L1894.43 301.661H1894.43L1884.67 303.857L1929.96 504.965L1939.71 502.769V502.768L1985 703.875L1975.24 706.072L2020.53 907.179L2030.29 904.982L2075.57 1106.09V1106.09L2065.82 1108.29L2111.1 1309.39L2120.86 1307.2L2166.14 1508.3V1508.3L2156.39 1510.5L2201.67 1711.61L2211.43 1709.41Z"
+              fill="none"
+              stroke="rgba(255,255,255,0.65)"
+              stroke-width="30"
+              stroke-dasharray="200 140"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </div>
 
-        <!-- Processing / Server Wakeup Toast -->
-        <div id="ar-toast" class="ar-toast hidden">
-          <div class="toast-spinner"></div>
-          <span id="toast-text">Detecting trouser landmarks...</span>
-        </div>
-
-        <!-- Error Notification Banner -->
-        <div id="ar-error-banner" class="ar-error-banner hidden">
-          <span id="error-banner-text">Error occurred</span>
-          <button id="btn-error-retry" class="btn btn-small btn-secondary">Retry</button>
-        </div>
-
-        <!-- Bottom Controls Bar -->
-        <div class="overlay-footer">
-          <button id="btn-exit-ar" class="btn btn-icon-round" title="Exit AR">
-            <span>&times;</span>
-          </button>
-
-          <!-- Main One-Shot Scan Trigger Button (Apple Camera Shutter Aesthetic) -->
-          <div class="action-btn-wrapper">
-            <button id="btn-scan-trigger" class="btn-shutter btn-scan-ready" title="Scan & Measure Trousers" disabled>
-              <span class="shutter-inner" id="scan-inner-label">SCAN</span>
-            </button>
-            <span id="scan-action-label" class="shutter-label">Aim at trousers...</span>
+        <!-- Instruction pill -->
+        <div class="instruction-wrapper">
+          <div class="instruction-pill" id="ts-instruction-pill">
+            <span class="instruction-icon" id="ts-instruction-icon">↑</span>
+            <span class="instruction-text" id="ts-instruction-text">Align your phone</span>
           </div>
-
-          <!-- Hidden manual place-point button (keeps existing 2-point code intact) -->
-          <button id="btn-place-point" style="display:none;"></button>
-          <span id="btn-action-label" style="display:none;"></span>
-          <span id="shutter-inner-label" style="display:none;"></span>
-
-          <!-- Rescan / Reset Button -->
-          <button id="btn-reset-points" class="btn btn-icon-round" title="Rescan Trousers">
-            <span>&#8634;</span>
-          </button>
         </div>
-      </div>
-    </div>
 
-    <!-- 2b. FULL-SCREEN WHITE LOADING SCREEN: SCANNING & FINDING SIZE -->
-    <section id="screen-loading" class="screen-loading hidden">
-      <div class="loading-content">
-        <!-- Animated Scanning Trouser Graphic -->
-        <div class="loading-scanner-graphic">
-          <div class="scanner-icon-box">
-            <svg class="scanner-trouser-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 4h16v3l-2 13h-4l-2-9-2 9H6L4 7V4z"></path>
-              <path d="M4 7h16"></path>
+        <!-- Bottom bar -->
+        <footer class="bottom-bar">
+          <div class="shutter-unit">
+            <svg class="progress-ring" viewBox="0 0 84 84" aria-hidden="true">
+              <circle class="progress-ring-track" cx="42" cy="42" r="38"/>
+              <circle class="progress-ring-fill" id="ts-progress-ring-fill" cx="42" cy="42" r="38"/>
             </svg>
-            <div class="scanner-laser-bar"></div>
-          </div>
-        </div>
-
-        <!-- Scanning and Finding Size Title -->
-        <h2 class="loading-title">Scanning and finding the size...</h2>
-        <p class="loading-subtitle" id="loading-status-text">Detecting garment landmarks and calculating exact measurements</p>
-
-        <!-- Clean Animated Spinner -->
-        <div class="loading-spinner-ring"></div>
-
-        <!-- Reassuring Status Badge -->
-        <div class="loading-reassurance">
-          <span class="reassurance-dot"></span>
-          <span>AI measurement in progress. Just a few seconds...</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. RESULTS & SUMMARY SCREEN -->
-    <section id="screen-results" class="screen hidden">
-      <header class="results-header">
-        <div class="header-left">
-          <button id="btn-back-scan" class="btn btn-small btn-secondary">&larr; Rescan</button>
-        </div>
-        <h2 class="results-title">Trouser Fit &amp; Size</h2>
-        <div class="header-right">
-          <span class="badge success">AI Measured</span>
-        </div>
-      </header>
-
-      <main class="results-layout">
-        <!-- Prominent Scanned Trouser Photo With AI Landmarks Plotted -->
-        <div id="debug-drawer" class="card results-photo-card">
-          <div class="photo-card-header">
-            <span class="photo-badge">📸 Scanned Garment</span>
-            <span class="photo-hint">AR 3D Keypoints Plotted</span>
-          </div>
-          <div class="results-canvas-wrapper">
-            <canvas id="debug-canvas"></canvas>
-          </div>
-        </div>
-
-        <!-- Garment Measurements (Waist, Outseam & Inseam with AR vs Depth) -->
-        <div class="card hero-measurement-card">
-          <div class="measurement-kicker">AI TROUSER MEASUREMENTS (AR VS DEPTH)</div>
-          
-          <div class="dual-focus-grid">
-            <!-- 1. WAIST CARD -->
-            <div class="dual-measure-card primary">
-              <div class="measure-header">
-                <span class="measure-title">Waist</span>
-                <span class="measure-badge formula-badge">Formula: (width + 1) &times; 2</span>
-              </div>
-              
-              <div class="dual-measure-container">
-                <!-- AR Source -->
-                <div class="measure-source-row ar-source">
-                  <div class="source-tag-col">
-                    <span class="source-pill ar-pill">AR</span>
-                    <span class="source-sublabel">ARCore Hit-Test</span>
-                  </div>
-                  <div class="source-vals">
-                    <span class="source-main-val" id="res-waist-ar-val">-- in</span>
-                    <span class="source-sub-val" id="res-waist-ar-sub">-- cm</span>
-                  </div>
-                </div>
-
-                <div class="measure-divider"></div>
-
-                <!-- Depth Source -->
-                <div class="measure-source-row depth-source">
-                  <div class="source-tag-col">
-                    <span class="source-pill depth-pill">DEPTH</span>
-                    <span class="source-sublabel">Depth API Sensor</span>
-                  </div>
-                  <div class="source-vals">
-                    <span class="source-main-val" id="res-waist-depth-val">-- in</span>
-                    <span class="source-sub-val" id="res-waist-depth-sub">-- cm</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 2. OUTSEAM CARD -->
-            <div class="dual-measure-card">
-              <div class="measure-header">
-                <span class="measure-title">Outseam</span>
-                <span class="measure-badge">Side Seam (Waist to Hem)</span>
-              </div>
-              
-              <div class="dual-measure-container">
-                <!-- AR Source -->
-                <div class="measure-source-row ar-source">
-                  <div class="source-tag-col">
-                    <span class="source-pill ar-pill">AR</span>
-                    <span class="source-sublabel">ARCore Hit-Test</span>
-                  </div>
-                  <div class="source-vals">
-                    <span class="source-main-val" id="res-outseam-ar-val">-- in</span>
-                    <span class="source-sub-val" id="res-outseam-ar-sub">-- cm</span>
-                  </div>
-                </div>
-
-                <div class="measure-divider"></div>
-
-                <!-- Depth Source -->
-                <div class="measure-source-row depth-source">
-                  <div class="source-tag-col">
-                    <span class="source-pill depth-pill">DEPTH</span>
-                    <span class="source-sublabel">Depth API Sensor</span>
-                  </div>
-                  <div class="source-vals">
-                    <span class="source-main-val" id="res-outseam-depth-val">-- in</span>
-                    <span class="source-sub-val" id="res-outseam-depth-sub">-- cm</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. INSEAM CARD -->
-            <div class="dual-measure-card">
-              <div class="measure-header">
-                <span class="measure-title">Inseam</span>
-                <span class="measure-badge">Inner Leg (Crotch to Hem)</span>
-              </div>
-              
-              <div class="dual-measure-container">
-                <!-- AR Source -->
-                <div class="measure-source-row ar-source">
-                  <div class="source-tag-col">
-                    <span class="source-pill ar-pill">AR</span>
-                    <span class="source-sublabel">ARCore Hit-Test</span>
-                  </div>
-                  <div class="source-vals">
-                    <span class="source-main-val" id="res-inseam-ar-val">-- in</span>
-                    <span class="source-sub-val" id="res-inseam-ar-sub">-- cm</span>
-                  </div>
-                </div>
-
-                <div class="measure-divider"></div>
-
-                <!-- Depth Source -->
-                <div class="measure-source-row depth-source">
-                  <div class="source-tag-col">
-                    <span class="source-pill depth-pill">DEPTH</span>
-                    <span class="source-sublabel">Depth API Sensor</span>
-                  </div>
-                  <div class="source-vals">
-                    <span class="source-main-val" id="res-inseam-depth-val">-- in</span>
-                    <span class="source-sub-val" id="res-inseam-depth-sub">-- cm</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Rescan Trousers Action Button -->
-          <div class="export-actions">
-            <button id="btn-new-measure" class="btn btn-primary btn-large">
-              <span>Rescan Trousers</span>
+            <button id="ts-capture-btn" class="shutter-btn" type="button" aria-label="Capture photo">
+              <span class="shutter-inner"></span>
             </button>
           </div>
+          <div class="hold-label ts-hidden" id="ts-hold-label">Hold still</div>
+        </footer>
 
-          <!-- Hidden placeholders for backwards compatibility with tests and scripts -->
-          <div style="display:none;" aria-hidden="true">
-            <span id="consumer-waist-val"></span>
-            <span id="consumer-waist-sub"></span>
-            <span id="consumer-outseam-val"></span>
-            <span id="consumer-outseam-sub"></span>
-            <span id="consumer-inseam-val"></span>
-            <span id="consumer-inseam-sub"></span>
-            <span id="res-waist-width"></span>
-            <span id="res-waist-width-sub"></span>
-            <span id="res-waist-circ"></span>
-            <span id="res-waist-circ-sub"></span>
-            <span id="res-inseam"></span>
-            <span id="res-inseam-sub"></span>
-            <span id="res-outseam"></span>
-            <span id="res-outseam-sub"></span>
-            <span id="res-thigh-width"></span>
-            <span id="res-thigh-width-sub"></span>
-            <span id="res-hem-width"></span>
-            <span id="res-hem-width-sub"></span>
-            <div id="res-hero-distance"></div>
-            <div id="res-hero-sub"></div>
-            <table><tbody id="res-keypoints-tbody"></tbody></table>
-            <span id="res-p1-coords"></span>
-            <span id="res-p2-coords"></span>
-            <div id="res-notices-container"><ul id="res-notices-list"></ul></div>
-          </div>
+      </div><!-- /overlay-layer -->
 
-          <div class="accuracy-tag">&#10003; Directly measured via AR hardware surface geometry + HRNet keypoints</div>
+      <!-- Countdown overlay -->
+      <div class="countdown-overlay ts-hidden" id="ts-countdown-overlay" aria-live="polite">
+        <div class="countdown-number" id="ts-countdown-number">3</div>
+      </div>
+
+      <!-- Success flash -->
+      <div class="success-flash ts-hidden" id="ts-success-flash" aria-live="assertive"></div>
+
+      <!-- Success toast -->
+      <div class="success-toast ts-hidden" id="ts-success-toast">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+        Photo saved
+      </div>
+
+      <!-- Tilt error toast -->
+      <div class="tilt-error-toast ts-hidden" id="ts-tilt-error-toast" aria-live="assertive">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+          <circle cx="12" cy="12" r="10"></circle>
+        </svg>
+        Adjust phone tilt first
+      </div>
+
+      <!-- iOS permission banner -->
+      <div class="permission-overlay ts-hidden" id="ts-permission-banner" role="dialog" aria-modal="true">
+        <div class="permission-card">
+          <div class="permission-icon">📡</div>
+          <h2 class="permission-title">Motion Access Needed</h2>
+          <p class="permission-body">Slyte needs motion sensors to guide you to a perfectly level shot.</p>
+          <button id="ts-request-permission-btn" class="btn-primary" type="button">Allow Motion Access</button>
         </div>
-      </main>
-    </section>
+      </div>
 
+      <!-- Sensor unavailable notice -->
+      <div class="sensor-notice ts-hidden" id="ts-sensor-unavailable-banner">Motion sensors unavailable — camera only mode</div>
+
+      <!-- Settings panel -->
+      <div class="settings-overlay ts-hidden" id="ts-settings-menu" role="dialog" aria-modal="true">
+        <div class="settings-card">
+          <div class="settings-header">
+            <span class="settings-title">Settings</span>
+            <button class="settings-close" id="ts-menu-close-btn" type="button" aria-label="Close Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="settings-body">
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <span class="settings-row-label">Auto Capture</span>
+                <span class="settings-row-desc">Captures automatically when level</span>
+              </div>
+              <div class="mode-toggle-group">
+                <button id="ts-mode-auto-btn" class="mode-btn active" type="button" aria-pressed="true">AUTO</button>
+                <button id="ts-mode-manual-btn" class="mode-btn" type="button" aria-pressed="false">MANUAL</button>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
+            <button id="ts-calibrate-btn" class="settings-action-btn" type="button"><span>🎯</span><span>Calibrate Level</span></button>
+            <button id="ts-reset-calibration-btn" class="settings-action-btn secondary" type="button"><span>↺</span><span>Reset Calibration</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview modal -->
+      <div class="preview-modal ts-hidden" id="ts-capture-modal" role="dialog" aria-modal="true">
+        <div class="preview-card">
+          <div class="preview-header">
+            <span class="preview-title">Photo</span>
+          </div>
+          <div class="preview-image-wrap">
+            <img id="ts-captured-image-view" src="" alt="Captured pant photo">
+          </div>
+          <div class="preview-actions">
+            <button id="ts-retake-btn" class="btn-secondary" type="button">Retake</button>
+            <button id="ts-continue-btn" class="btn-primary" type="button">Use Photo</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /ts-app -->
   </div>
 
-  <!-- Main Application Script with cache busting -->
-  <script type="module" src="app.js?v=33"></script>
+  <!-- Hidden file inputs -->
+  <input type="file" id="file-input" accept="image/jpeg,image/png,image/jpg,image/webp">
+  <input type="file" id="file-input-camera" accept="image/*" capture="environment">
+  <canvas id="capture-canvas" style="display:none;"></canvas>
+
+  <script type="module" src="app.js?v=34"></script>
 </body>
+
 </html>
